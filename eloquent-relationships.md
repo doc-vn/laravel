@@ -2249,9 +2249,6 @@ $activities = ActivityFeed::with('parentable')
 <a name="automatic-eager-loading"></a>
 ### Tự động Eager Loading
 
-> [!WARNING]
-> Tính năng này hiện đang ở giai đoạn thử nghiệm để thu thập phản hồi từ cộng đồng. Hành vi và chức năng của tính năng này có thể bị thay đổi ngay cả trong các bản phát hành vá lỗi.
-
 Trong nhiều trường hợp, Laravel có thể tự động eager load các quan hệ mà bạn truy vấn. Để bật tính năng tự động eager loading, bạn nên gọi phương thức `Model::automaticallyEagerLoadRelationships` trong phương thức `boot` của `AppServiceProvider` của ứng dụng:
 
 ```php

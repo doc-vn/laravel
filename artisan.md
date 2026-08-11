@@ -21,6 +21,9 @@
 - [Chạy command bên ngoài CLI](#programmatically-executing-commands)
     - [Gọi Command từ một Command khác](#calling-commands-from-other-commands)
 - [Xử lý tín hiệu](#signal-handling)
+- [The Dev Command](#the-dev-command)
+    - [Customizing Dev Processes](#customizing-dev-processes)
+    - [Filtering Dev Processes](#filtering-dev-processes)
 - [Tùy chỉnh Stub](#stub-customization)
 - [Events](#events)
 
@@ -909,6 +912,93 @@ $this->trap([SIGTERM, SIGQUIT], function (int $signal) {
 
     dump($signal); // SIGTERM / SIGQUIT
 });
+```
+
+<a name="the-dev-command"></a>
+## The Dev Command
+
+Lệnh Artisan `dev` sẽ chạy tất cả các process cần thiết cho quá trình phát triển ở local trong một terminal duy nhất. Mặc định, nó sẽ chạy đồng thời PHP development server, một queue worker, xem log qua [Pail](/docs/{{version}}/logging#tailing-log-messages-using-pail), và biên dịch asset Vite:
+
+```shell
+php artisan dev
+```
+
+Bên dưới, lệnh `dev` sẽ sử dụng package npm `concurrently` để quản lý các process. Mỗi process sẽ được gán nhãn và có một mã hóa màu riêng trong output terminal của bạn để bạn có thể dễ dàng phân biệt giữa chúng. Nếu bất kỳ process nào thất bại, tất cả các process khác sẽ tự động bị dừng.
+
+Các process mặc định là:
+
+| Name | Command |
+| --- | --- |
+| `server` | `php artisan serve --host=localhost` |
+| `queue` | `php artisan queue:listen --tries=1 --timeout=0` |
+| `logs` | `php artisan pail --timeout=0` |
+| `vite` | `npm run dev` |
+
+> [!NOTE]
+> Process `vite` sẽ tự động phát hiện Node package manager của bạn (npm, pnpm, Yarn, hoặc Bun) và sử dụng lệnh run thích hợp.
+
+<a name="customizing-dev-processes"></a>
+### Customizing Dev Processes
+
+Bạn có thể tùy chỉnh các process mà lệnh `dev` sẽ chạy bằng cách sử dụng class `DevCommands`, thường nằm trong phương thức `boot` của `AppServiceProvider` trong ứng dụng của bạn. Phương thức `register` sẽ nhận vào một lệnh và một option tên tùy chọn:
+
+```php
+use Illuminate\Foundation\DevCommands;
+
+/**
+ * Bootstrap any application services.
+ */
+public function boot(): void
+{
+    DevCommands::register('some-command --flag', 'my-process');
+}
+```
+
+Khi đăng ký một lệnh Artisan, bạn có thể sử dụng phương thức `artisan`, phương thức này sẽ tự động thêm tiền tố `php artisan` vào trước lệnh:
+
+```php
+DevCommands::artisan('horizon', 'horizon');
+```
+
+Tương tự, phương thức `node` sẽ thêm tiền tố lệnh run của package manager được phát hiện (ví dụ: `npm run`), và phương thức `nodeExec` sẽ thêm tiền tố lệnh exec của package manager (ví dụ: `npx`):
+
+```php
+DevCommands::node('storybook', 'storybook');
+
+DevCommands::nodeExec('tailwindcss -i resources/css/app.css -o public/css/app.css --watch', 'tailwind');
+```
+
+Nếu bạn đăng ký một process có cùng tên với một process mặc định, process của bạn sẽ thay thế process mặc định đó. Ví dụ, bạn có thể tùy chỉnh process server để sử dụng một port khác:
+
+```php
+DevCommands::artisan('serve --host=localhost --port=9000', 'server');
+```
+
+Bạn cũng có thể tùy chỉnh màu sắc của nhãn cho process trong terminal của bạn. Các phương thức màu có sẵn là `blue`, `purple`, `pink`, `orange`, `green`, và `yellow`. Bạn cũng có thể truyền thêm một mã màu hex tùy chỉnh vào phương thức `color`:
+
+```php
+DevCommands::register('my-command', 'my-process')->green();
+
+DevCommands::register('my-command', 'my-process')->color('#ff6347');
+```
+
+Để xem tất cả các process dev đã được đăng ký mà không cần phải chạy chúng, bạn hãy sử dụng lệnh `dev:list`:
+
+```shell
+php artisan dev:list
+```
+
+<a name="filtering-dev-processes"></a>
+### Filtering Dev Processes
+
+Bạn có thể hướng dẫn lệnh `dev` chỉ chạy các process nào đó khi nó được gọi bằng cách sử dụng phương thức `only`. Tương tự, bạn có thể loại trừ các process nào đó bằng cách sử dụng phương thức `except`:
+
+```php
+// Only run the server and vite processes...
+DevCommands::only('server', 'vite');
+
+// Run all processes except the queue worker...
+DevCommands::except('queue');
 ```
 
 <a name="stub-customization"></a>

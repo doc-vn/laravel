@@ -35,7 +35,7 @@ Trong quá trình phát triển ở local, thì bạn nên lưu biến môi trư
 <a name="reporting-exceptions"></a>
 ### Reporting Exceptions
 
-Trong Laravel, report ngoại lệ là sẽ được sử dụng để ghi lại log hoặc gửi ngoại lệ đến một dịch vụ bên ngoài như là [Sentry](https://github.com/getsentry/sentry-laravel) hoặc [Flare](https://flareapp.io). Mặc định, ngoại lệ sẽ được log lại trên cấu hình [ghi log](/docs/{{version}}/logging) của bạn. Tuy nhiên, bạn có thể thoải mái log ngoại lệ theo cách bạn muốn.
+Trong Laravel, report ngoại lệ là sẽ được sử dụng để ghi lại log hoặc gửi ngoại lệ đến một dịch vụ bên ngoài như là [Laravel Nightwatch](https://nightwatch.laravel.com), [Sentry](https://github.com/getsentry/sentry-laravel), hoặc [Flare](https://flareapp.io). Mặc định, ngoại lệ sẽ được log lại trên cấu hình [ghi log](/docs/{{version}}/logging) của bạn. Tuy nhiên, bạn có thể thoải mái log ngoại lệ theo cách bạn muốn.
 
 Nếu bạn cần report các loại ngoại lệ khác nhau theo những cách khác nhau, bạn có thể sử dụng phương thức ngoại lệ `report` trong `bootstrap/app.php` của ứng dụng của bạn để đăng ký một closure sẽ được thực thi khi cần report một ngoại lệ nhất định. Laravel sẽ xác định ngoại lệ của closure report bằng cách kiểm tra khai báo của closure:
 

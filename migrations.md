@@ -1244,6 +1244,7 @@ div class="overflow-auto">
 | `->nullable($value = true)`         | Cho phép giá trị mặc định là `NULL` khi tạo bản ghi mới.                                                          |
 | `->storedAs($expression)`           | Tạo một cột lấy data từ cột khác lưu vào chính nó (MariaDB / MySQL / PostgreSQL / SQLite).                        |
 | `->unsigned()`                      | Set một cột kiểu `INTEGER` là `UNSIGNED` (MariaDB / MySQL).                                                       |
+| `->using($expression)`              | Chỉ định biểu thức ép kiểu khi thay đổi kiểu của cột (PostgreSQL).                                |
 | `->useCurrent()`                    | Set cột `TIMESTAMP` dùng `CURRENT_TIMESTAMP` làm giá trị mặc định.                                                |
 | `->useCurrentOnUpdate()`            | Set cột `TIMESTAMP` dùng `CURRENT_TIMESTAMP` khi bản ghi được cập nhật (MariaDB / MySQL).                         |
 | `->virtualAs($expression)`          | Tạo một cột lấy data từ cột khác nhưng không được lưu trữ (MariaDB / MySQL / SQLite).                             |
@@ -1354,6 +1355,17 @@ $table->bigIncrements('id')->primary()->change();
 
 // Drop an index...
 $table->char('postal_code', 10)->unique(false)->change();
+```
+
+<a name="postgresql-column-modifications"></a>
+#### PostgreSQL Column Modifications
+
+Khi thay đổi kiểu của một cột trên PostgreSQL, bạn có thể sử dụng modifier `using` để chỉ định biểu thức được dùng để ép kiểu các giá trị hiện có:
+
+```php
+Schema::table('users', function (Blueprint $table) {
+    $table->date('birthday')->using('birthday::date')->change();
+});
 ```
 
 <a name="renaming-columns"></a>

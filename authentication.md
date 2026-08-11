@@ -103,7 +103,7 @@ Tiếp theo, nếu ứng dụng của bạn cung cấp các API mà sẽ đượ
 
 Nếu bạn đang xây dựng một ứng dụng single page (SPA) được hỗ trợ bởi phần backend của Laravel, thì bạn nên sử dụng [Laravel Sanctum](/docs/{{version}}/sanctum). Khi sử dụng Sanctum, bạn sẽ cần [triển khai thủ công các route xác thực backend của riêng bạn](#authenticating-users) hoặc sử dụng [Laravel Fortify](/docs/{{version}}/fortify) (là một service backend xác thực không UI) cung cấp route và controller cho các chức năng như đăng ký, đặt lại mật khẩu, xác minh email, v.v.
 
-Passport có thể được lựa chọn khi ứng dụng của bạn thực sự cần tất cả các tính năng do OAuth2 cung cấp.
+Passport có thể được lựa chọn khi ứng dụng của bạn thực sự cần tất cả các tính năng do OAuth2 cung cấp. Ngoài ra, nếu bạn đang xây dựng một [MCP server](/docs/{{version}}/mcp) sẽ được các AI client truy cập, bạn nên sử dụng Passport, vì các MCP client thường yêu cầu [xác thực bằng OAuth](/docs/{{version}}/mcp#oauth).
 
 Và, nếu bạn muốn bắt đầu nhanh, chúng tôi rất vui lòng giới thiệu [starter kit của Laravel](/docs/{{version}}/starter-kits) như một cách nhanh chóng để bắt đầu một ứng dụng Laravel mới, nó sử dụng một loạt các xác thực ưa thích của chúng tôi trong các service Laravel xác thực được tích hợp sẵn và Laravel Sanctum.
 

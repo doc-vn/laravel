@@ -162,10 +162,16 @@ return response('Hello World')->cookie($cookie);
 <a name="expiring-cookies-early"></a>
 #### Expiring Cookies Early
 
-Bạn có thể xóa một cookie bằng cách làm nó hết hạn thông qua phương thức `withoutCookie` của response:
+Bạn có thể xóa một cookie bằng cách làm nó hết hạn thông qua phương thức `withoutCookie` hoặc phương thức `withoutCookies` của response:
 
 ```php
 return response('Hello World')->withoutCookie('name');
+
+return response('Hello World')->withoutCookies([
+    'name',
+    'email',
+    'preferences',
+]);
 ```
 
 Nếu bạn chưa có instance của response, bạn có thể sử dụng phương thức `expire` của facade `Cookie` để hết hạn cookie:

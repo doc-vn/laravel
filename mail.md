@@ -224,6 +224,19 @@ public function headers(): Headers
 }
 ```
 
+Để gửi email thông qua một SES [tenant](https://docs.aws.amazon.com/ses/latest/dg/tenants.html), bạn có thể trả về header `X-Ses-Tenant-Name` từ phương thức `headers`. Laravel sẽ truyền giá trị header này làm tùy chọn `TenantName` cho SES khi gửi message:
+
+```php
+public function headers(): Headers
+{
+    return new Headers(
+        text: [
+            'X-Ses-Tenant-Name' => 'tenant-id',
+        ],
+    );
+}
+```
+
 Nếu bạn muốn định nghĩa thêm [các tùy chọn](https://docs.aws.amazon.com/aws-sdk-php/v3/api/api-sesv2-2019-09-27.html#sendemail) thì Laravel sẽ truyền các tùy chọn đó cho phương thức `SendEmail` của AWS SDK khi gửi email, bạn có thể định nghĩa mảng `options` trong cấu hình `ses` của bạn:
 
 ```php

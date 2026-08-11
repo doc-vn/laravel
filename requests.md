@@ -753,6 +753,14 @@ if ($request->hasFile('photo')) {
 }
 ```
 
+Nếu file được tải lên là một hình ảnh mà bạn cần xử lý trước khi lưu trữ, bạn có thể sử dụng phương thức `image` để lấy một instance `Illuminate\Image\Image`, hoặc `null` nếu file không tồn tại:
+
+```php
+$image = $request->image('photo');
+```
+
+Để biết thêm thông tin về việc xử lý hình ảnh, vui lòng tham khảo đầy đủ [tài liệu xử lý hình ảnh](/docs/{{version}}/images).
+
 <a name="validating-successful-uploads"></a>
 #### Kiểm tra upload thành công hay không
 

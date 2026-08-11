@@ -222,6 +222,34 @@ class UserController
 }
 ```
 
+Để loại trừ middleware ra khỏi toàn bộ controller hoặc một phương thức cụ thể của controller, hãy sử dụng thuộc tính `WithoutMiddleware`. Bạn có thể sử dụng các tham số `only` và `except` để giới hạn cho các phương thức controller cụ thể:
+
+```php
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Middleware\EnsureTokenIsValid;
+use Illuminate\Routing\Attributes\Controllers\WithoutMiddleware;
+
+#[WithoutMiddleware('subscribed', except: ['index'])]
+class UserController
+{
+    #[WithoutMiddleware(EnsureTokenIsValid::class)]
+    public function index()
+    {
+        // ...
+    }
+
+    public function show()
+    {
+        // ...
+    }
+}
+```
+
+Thuộc tính `WithoutMiddleware` ở mức class sẽ được kế thừa bởi các controller con. Thuộc tính này chỉ có thể xóa các route middleware và không áp dụng cho [global middleware](/docs/{{version}}/middleware#global-middleware).
+
 <a name="authorization-attributes"></a>
 ### Thuộc tính authorization
 

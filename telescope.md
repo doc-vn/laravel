@@ -109,6 +109,35 @@ Nếu muốn, bạn có thể tắt hoàn toàn việc thu thập dữ liệu c�
 'enabled' => env('TELESCOPE_ENABLED', true),
 ```
 
+<a name="content-security-policy-csp-nonce"></a>
+#### Content Security Policy (CSP) Nonce
+
+Nếu bạn muốn sử dụng [thuộc tính nonce](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/nonce) trên các thẻ script và style được dùng trong các view của Telescope như một phần của [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP), bạn có thể sử dụng phương thức `Telescope::cspNonce` để chỉ định nonce cần dùng. Phương thức này thường nên được gọi trong middleware để một nonce mới được gán cho mỗi request:
+
+```php
+use Closure;
+use Illuminate\Http\Request;
+use Laravel\Telescope\Telescope;
+use Symfony\Component\HttpFoundation\Response;
+
+public function handle(Request $request, Closure $next): Response
+{
+    Telescope::cspNonce('csp-nonce');
+
+    return $next($request);
+}
+```
+
+Bạn có thể thêm middleware này vào tùy chọn `middleware` trong file cấu hình `config/telescope.php` của ứng dụng:
+
+```php
+'middleware' => [
+    'web',
+    App\Http\Middleware\AddTelescopeCspNonce::class,
+    Authorize::class,
+],
+```
+
 <a name="data-pruning"></a>
 ### Bỏ bớt Data
 

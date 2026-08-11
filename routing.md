@@ -634,15 +634,16 @@ Route::get('/posts/{post:slug}', function (Post $post) {
 });
 ```
 
-Nếu bạn muốn tùy biến một liên kết của một model luôn sử dụng một cột khác, khác với cột `id` trong cơ sở dữ liệu, bạn có thể ghi đè phương thức `getRouteKeyName` trong model Eloquent:
+Nếu bạn muốn tùy biến một liên kết của một model luôn sử dụng một cột khác, khác với cột `id` trong cơ sở dữ liệu, bạn có thể áp dụng thuộc tính `RouteKey` lên Eloquent model:
 
 ```php
-/**
- * Get the route key for the model.
- */
-public function getRouteKeyName(): string
+use Illuminate\Database\Eloquent\Attributes\RouteKey;
+use Illuminate\Database\Eloquent\Model;
+
+#[RouteKey('slug')]
+class Post extends Model
 {
-    return 'slug';
+    // ...
 }
 ```
 

@@ -1,6 +1,7 @@
 # Package Development
 
 - [Giới thiệu](#introduction)
+    - [Tạo một Package mới](#creating-a-package)
     - [Một chú ý về Facade](#a-note-on-facades)
 - [Package Discovery](#package-discovery)
 - [Service Provider](#service-providers)
@@ -26,6 +27,17 @@ Package là cách chính để thêm chức năng khác nhau cho Laravel. Các p
 Có nhiều loại package khác nhau. Một số package là độc lập, có nghĩa là chúng hoạt động với bất kỳ framework PHP nào. Carbon và Pest là các ví dụ về các package độc lập. Bất kỳ package nào trong số này có thể được sử dụng với Laravel bằng cách khai báo chúng vào trong file `composer.json` của bạn.
 
 Mặt khác, có các package khác sẽ được dành riêng để sử dụng với Laravel. Các package này có thể có các route, controller, view và được cấu hình dành riêng cho mục đích sử dụng application Laravel. Các hướng dẫn ở bên dưới sẽ chủ yếu nói về các package dành riêng cho Laravel.
+
+<a name="creating-a-package"></a>
+### Tạo một Package mới
+
+Cách dễ nhất để bắt đầu xây dựng một Laravel package mới là sử dụng [Laravel package skeleton](https://github.com/laravel/package-skeleton) chính thức. Skeleton này cung cấp mọi thứ bạn cần để xây dựng một Laravel package, bao gồm service provider, kiểm thử qua Pest, phân tích static qua Larastan, định dạng code qua Pint, và một ứng dụng workbench để phát triển package từ đầu đến cuối. Bạn có thể tạo một package mới bằng câu lệnh `package` của [Laravel installer CLI](/docs/{{version}}/installation#creating-a-laravel-project):
+
+```shell
+laravel package my-package
+```
+
+Một script cấu hình tương tác sẽ cá nhân hóa skeleton cho package của bạn, thiết lập namespace, service provider, và chỉ những tính năng bạn cần, chẳng hạn như file cấu hình, route, view, translation, migration, asset, command, và facade.
 
 <a name="a-note-on-facades"></a>
 ### Một chú ý về Facade

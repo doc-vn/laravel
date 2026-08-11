@@ -195,7 +195,7 @@ Các library sau sẽ cần thiết cho driver queue cũng sẽ được liệt 
 
 - Amazon SQS: `aws/aws-sdk-php ~3.0`
 - Beanstalkd: `pda/pheanstalk ~5.0`
-- Redis: `predis/predis ~2.0` or phpredis PHP extension
+- Redis: `predis/predis ~3.0` hoặc phpredis PHP extension
 - [MongoDB](https://www.mongodb.com/docs/drivers/php/laravel-mongodb/current/queues/): `mongodb/laravel-mongodb`
 
 </div>
@@ -1717,7 +1717,7 @@ class ProcessPodcast implements ShouldQueue
 Thỉnh thoảng, các process IO blocking như socket hoặc outgoing HTTP connection có thể không tuân theo thời gian hết hạn đã được chỉ định của bạn. Do đó, khi sử dụng các tính năng này, bạn cũng nên cố gắng chỉ định một thời gian hết hạn bằng cách sử dụng các API của chúng. Ví dụ: khi sử dụng [Guzzle](https://docs.guzzlephp.org), bạn phải luôn chỉ định một connection và một giá trị mà request sẽ hết hạn.
 
 > [!WARNING]
-> PHP extension [PCNTL](https://www.php.net/manual/en/book.pcntl.php) phải được cài đặt để chỉ định thời gian timeout của job. Ngoài ra, giá trị "timeout" của job phải luôn nhỏ hơn giá trị ["retry after"](#job-expiration) của nó. Nếu không, job có thể bị thử lại trước khi hoàn tất công việc hoặc hết thời gian timeout.
+> PHP extension [PCNTL](https://www.php.net/manual/en/book.pcntl.php) phải được cài đặt để chỉ định thời gian timeout của job. Ngoài ra, giá trị "timeout" của job phải luôn nhỏ hơn giá trị ["retry after"](#job-expiration) của nó. Nếu không, job có thể bị thử lại trước khi hoàn tất công việc hoặc hết thời gian timeout. Tùy chọn `--timeout` sẽ không có tác dụng khi lệnh `queue:work` được gọi kèm với tùy chọn `--once`.
 
 <a name="failing-on-timeout"></a>
 #### Failing On Timeout
@@ -2583,7 +2583,7 @@ php artisan queue:work --force
 <a name="resource-considerations"></a>
 #### Resource Considerations
 
-Daemon queue worker sẽ không "khởi động lại" framework trước khi xử lý mỗi job. Do đó, bạn nên giải phóng tất cả resources nặng sau khi hoàn thành xử lý job. Ví dụ, nếu bạn đang thực hiện tác vụ chỉnh sửa ảnh với [thư viện GD](https://www.php.net/manual/en/book.image.php), bạn nên giải phóng bộ nhớ với câu lệnh `imagedestroy` khi bạn hoàn thành việc xử lý ảnh đó.
+Daemon queue worker sẽ không "khởi động lại" framework trước khi xử lý mỗi job. Do đó, bạn nên giải phóng tất cả resources nặng sau khi hoàn thành xử lý job. Ví dụ, nếu bạn đang thực hiện tác vụ [chỉnh sửa ảnh](/docs/{{version}}/images) với [thư viện GD](https://www.php.net/manual/en/book.image.php), bạn nên giải phóng bộ nhớ với câu lệnh `imagedestroy` khi bạn hoàn thành việc xử lý ảnh đó.
 
 <a name="queue-priorities"></a>
 ### Queue ưu tiên

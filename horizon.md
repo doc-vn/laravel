@@ -7,6 +7,7 @@
     - [Max Job Attempts](#max-job-attempts)
     - [Job Timeout](#job-timeout)
     - [Job Backoff](#job-backoff)
+    - [Các tuỳ chọn Worker khác](#other-worker-options)
     - [Silenced Jobs](#silenced-jobs)
 - [Balancing Strategies](#balancing-strategies)
     - [Auto Balancing](#auto-balancing)
@@ -58,6 +59,34 @@ Sau khi export asset của Horizon xong, file cấu hình của nó sẽ đượ
 
 > [!WARNING]
 > Horizon sử dụng kết nối Redis có tên là `horizon` trong nội bộ. Tên kết nối Redis này được đặt tên trước và không được gán cho bất kỳ kết nối Redis nào khác trong file cấu hình `database.php` hoặc làm giá trị của tùy chọn `use` trong file cấu hình `horizon.php`.
+
+<a name="content-security-policy-csp-nonce"></a>
+#### Content Security Policy (CSP) Nonce
+
+Nếu bạn muốn sử dụng [thuộc tính nonce](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/nonce) trên các thẻ script và style được dùng trong các view của Horizon như một phần của [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP), bạn có thể sử dụng phương thức `Horizon::cspNonce` để chỉ định nonce cần dùng. Phương thức này thường nên được gọi trong middleware để một nonce mới được gán cho mỗi request:
+
+```php
+use Closure;
+use Illuminate\Http\Request;
+use Laravel\Horizon\Horizon;
+use Symfony\Component\HttpFoundation\Response;
+
+public function handle(Request $request, Closure $next): Response
+{
+    Horizon::cspNonce('csp-nonce');
+
+    return $next($request);
+}
+```
+
+Bạn có thể thêm middleware này vào tùy chọn `middleware` trong file cấu hình `config/horizon.php` của ứng dụng:
+
+```php
+'middleware' => [
+    'web',
+    App\Http\Middleware\AddHorizonCspNonce::class,
+],
+```
 
 <a name="environments"></a>
 #### Environments
@@ -192,7 +221,7 @@ Tương tự, bạn có thể thiết lập giá trị `timeout` ở cấp độ
 'environments' => [
     'production' => [
         'supervisor-1' => [
-            // ...¨
+            // ...
             'timeout' => 60,
         ],
     ],
@@ -230,6 +259,38 @@ Bạn cũng có thể cấu hình "exponential" backoff bằng cách sử dụng
     ],
 ],
 ```
+
+<a name="other-worker-options"></a>
+### Các tuỳ chọn Worker khác
+
+Ngoài `tries`, `timeout`, và `backoff`, mỗi supervisor còn chấp nhận một số tùy chọn khác để kiểm soát cách mà các worker process hoạt động và thời điểm chúng được khởi động lại. Việc khởi động lại các worker định kỳ là một phương án tốt cho các process chạy dài, vì nó giúp phòng tránh rò rỉ bộ nhớ:
+
+```php
+'environments' => [
+    'production' => [
+        'supervisor-1' => [
+            // ...
+            'memory' => 128,
+            'maxJobs' => 1000,
+            'maxTime' => 3600,
+            'sleep' => 3,
+            'rest' => 0,
+            'nice' => 0,
+        ],
+    ],
+],
+```
+
+<div class="content-list" markdown="1">
+
+- `memory` định nghĩa lượng bộ nhớ tối đa (tính bằng megabyte) mà một worker process có thể sử dụng trước khi bị khởi động lại. Mặc định, giá trị này là `128`.
+- `maxJobs` định nghĩa số lượng job mà một worker sẽ xử lý trước khi khởi động lại. Giá trị `0` cho biết các worker sẽ không bị khởi động lại dựa trên số lượng job đã được xử lý. Mặc định, giá trị này là `0`.
+- `maxTime` định nghĩa số giây mà một worker sẽ chạy trước khi khởi động lại. Giá trị `0` cho biết các worker sẽ không bị khởi động lại dựa trên thời gian. Mặc định, giá trị này là `0`.
+- `sleep` định nghĩa số giây mà một worker sẽ chờ khi không có chạy job nào trước khi kiểm tra lại queue để tìm job mới. Mặc định, giá trị này là `3`.
+- `rest` định nghĩa số giây sẽ tạm dừng trước khi xử lý job mới. Mặc định, giá trị này là `0`.
+- `nice` định nghĩa độ "niceness" (mức độ ưu tiên lập lịch) của các worker process. Giá trị càng cao thì tiến trình có mức độ ưu tiên càng thấp. Mặc định, giá trị này là `0`.
+
+</div>
 
 <a name="silenced-jobs"></a>
 ### Silenced Jobs

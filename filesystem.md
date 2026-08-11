@@ -20,6 +20,7 @@
     - [Automatic Streaming](#automatic-streaming)
     - [File Uploads](#file-uploads)
     - [File Visibility](#file-visibility)
+    - [Xử lý ảnh](#image-manipulation)
 - [Xoá File](#deleting-files)
 - [Thư mục](#directories)
 - [Testing](#testing)
@@ -666,6 +667,24 @@ $path = $request->file('avatar')->storePubliclyAs(
     $request->user()->id,
     's3'
 );
+```
+
+<a name="image-manipulation"></a>
+### Xử lý ảnh
+
+Nếu bạn cần thay đổi kích thước, cắt hoặc chuyển định dạng của một hình ảnh được upload trước khi được lưu, bạn có thể sử dụng [các tính năng xử lý hình ảnh](/docs/{{version}}/images) của Laravel:
+
+```php
+$path = $request->image('avatar')
+    ->cover(400, 400)
+    ->toWebp()
+    ->storePublicly('avatars', 'public');
+```
+
+Bạn cũng có thể tạo ra một instance image từ một file đã được lưu trên một trong các filesystem disk của bạn:
+
+```php
+$image = Storage::disk('public')->image('avatars/photo.jpg');
 ```
 
 <a name="local-files-and-visibility"></a>

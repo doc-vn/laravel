@@ -164,7 +164,6 @@ Trait `DatabaseMigrations` sẽ chạy migration cơ sở dữ liệu của bạ
 <?php
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Laravel\Dusk\Browser;
 
 pest()->use(DatabaseMigrations::class);
 
@@ -200,7 +199,6 @@ Trait `DatabaseTruncation` sẽ migrate cơ sở dữ liệu của bạn trong l
 <?php
 
 use Illuminate\Foundation\Testing\DatabaseTruncation;
-use Laravel\Dusk\Browser;
 
 pest()->use(DatabaseTruncation::class);
 
@@ -358,7 +356,6 @@ Khi chạy test, Dusk sẽ back-up file `.env` gốc của bạn và đổi tên
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Laravel\Dusk\Browser;
 
 pest()->use(DatabaseMigrations::class);
 
@@ -2481,7 +2478,6 @@ Khi component đã được định nghĩa xong, chúng ta có thể dễ dàng 
 <?php
 
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Laravel\Dusk\Browser;
 use Tests\Browser\Components\DatePicker;
 
 pest()->use(DatabaseMigrations::class);

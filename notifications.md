@@ -1843,7 +1843,7 @@ Notification::assertSentTo(
 );
 ```
 
-<a name="on-demand-notifications"></a>
+<a name="testing-on-demand-notifications"></a>
 #### On-Demand Notifications
 
 Nếu code bạn đang kiểm tra gửi một [thông báo theo yêu cầu](#on-demand-notifications), bạn có thể kiểm tra xem thông báo đó có được gửi đi hay không qua phương thức `assertSentOnDemand`:

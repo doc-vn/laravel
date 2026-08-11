@@ -55,6 +55,12 @@ Bạn cũng có thể chạy Pint cho các file hoặc một thư mục cụ th�
 ./vendor/bin/pint app/Models/User.php
 ```
 
+Mặc định, Pint không định dạng các Blade template. Nếu bạn muốn định dạng cả các file `.blade.php`, bạn có thể sử dụng tùy chọn `--blade`, tùy chọn này sẽ bật rule [`Pint/laravel_blade`](#laravel-blade) cho lần chạy hiện tại mà không làm thay đổi file `pint.json` của bạn:
+
+```shell
+./vendor/bin/pint --blade
+```
+
 Pint sẽ hiển thị một danh sách đầy đủ tất cả các file mà nó cập nhật. Bạn có thể xem chi tiết hơn về các thay đổi mà Pint thực hiện bằng cách cung cấp tùy chọn `-v` khi gọi Pint:
 
 ```shell
@@ -148,6 +154,37 @@ Pint được xây dựng dựa trên [PHP CS Fixer](https://github.com/FriendsO
 #### Custom Rules
 
 Ngoài các rules của PHP CS Fixer, Pint còn cung cấp thêm các rule tùy chỉnh có prefix là `Pint/`. Các rule này mặc định không được enable, nhưng bạn có thể enable chúng trong file `pint.json` của bạn.
+
+<a name="laravel-blade"></a>
+##### `Pint/laravel_blade`
+
+Rule này sẽ định dạng các Blade template của bạn, áp dụng thụt lề, khoảng cách và định dạng thuộc tính cho các file `.blade.php`. Mặc định, Pint không định dạng các file Blade, vì vậy bạn phải bật rule này trong file `pint.json` của bạn để sử dụng:
+
+```json
+{
+    "preset": "laravel",
+    "rules": {
+        "Pint/laravel_blade": true
+    }
+}
+```
+
+Sau khi được bật, Pint sẽ định dạng các Blade template của bạn bên cạnh các file PHP mỗi khi chạy:
+
+```shell
+./vendor/bin/pint
+```
+
+Ngoài ra, nếu bạn muốn bật rule này cho một lần chạy duy nhất mà không muốn chỉnh sửa file `pint.json`, bạn có thể sử dụng tùy chọn `--blade`:
+
+```shell
+./vendor/bin/pint --blade
+```
+
+Ở bên dưới, các rule này sẽ sử dụng [Prettier](https://prettier.io) cùng với các plugin `prettier-plugin-blade` và `prettier-plugin-tailwindcss`, vì vậy [Node.js](https://nodejs.org) phải được cài đặt trên máy của bạn. Khi bạn chạy Pint với rule blade lần đầu được bật, Pint sẽ phát hiện bất kỳ dependency Prettier nào bị thiếu và nhắc bạn cài đặt chúng.
+
+> [!NOTE]
+> Rule này tự động bỏ qua các file thường phụ thuộc vào định dạng riêng của chúng, chẳng hạn như các guideline của [Laravel Boost](https://github.com/laravel/boost) và các email view nằm trong thư mục `resources/views/emails` và `resources/views/mail`.
 
 <a name="phpdoc-type-annotations-only"></a>
 ##### `Pint/phpdoc_type_annotations_only`

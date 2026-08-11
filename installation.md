@@ -231,7 +231,15 @@ Bạn có thể tìm hiểu thêm về Herd bằng cách xem [tài liệu của 
 <a name="ide-support"></a>
 ## IDE Support
 
-Bạn có thể thoải mái sử dụng bất kỳ trình code editor nào mà bạn muốn khi phát triển các ứng dụng Laravel. Nếu bạn đang tìm kiếm một editor nhẹ và có khả năng mở rộng, [VS Code](https://code.visualstudio.com) hoặc [Cursor](https://cursor.com) kết hợp với [Laravel VS Code Extension](https://marketplace.visualstudio.com/items?itemName=laravel.vscode-laravel) official cung cấp khả năng hỗ trợ Laravel tuyệt vời với các tính năng như highlight cú pháp, snippet, tích hợp lệnh artisan và tự động hoàn thành thông minh cho các Eloquent model, route, middleware, asset, config và Inertia.js.
+Bạn có thể thoải mái sử dụng bất kỳ trình code editor nào mà bạn muốn khi phát triển các ứng dụng Laravel. [Laravel LSP](https://github.com/laravel/lsp) cung cấp khả năng hỗ trợ editor nhận biết ngữ cảnh framework, bao gồm gợi ý code completion, thông tin khi hover chuột, chẩn đoán lỗi, liên kết document, đi tới định nghĩa, và sửa nhanh cho code Laravel và Blade.
+
+Để cài đặt Laravel LSP, hãy cài đặt nó ở mức global thông qua Composer. Đảm bảo rằng thư mục vendor bin global của Composer đã nằm trong `PATH` của bạn:
+
+```shell
+composer global require laravel/lsp
+```
+
+Nếu bạn đang tìm kiếm một editor nhẹ và có khả năng mở rộng, [VS Code](https://code.visualstudio.com) hoặc [Cursor](https://cursor.com) kết hợp với [Laravel VS Code Extension](https://marketplace.visualstudio.com/items?itemName=laravel.vscode-laravel) chính thức cung cấp khả năng hỗ trợ Laravel tuyệt vời với các tính năng như highlight cú pháp, snippet, tích hợp lệnh artisan và hỗ trợ Laravel LSP tự động. Các extension chính thức của Laravel cũng có sẵn cho [Sublime Text](https://github.com/laravel/sublime-extension) và [Zed](https://github.com/laravel/zed-extension). Tham khảo [repository của Laravel LSP](https://github.com/laravel/lsp) để xem hướng dẫn thiết lập cho các editor tương thích với language server khác, bao gồm Neovim và OpenCode.
 
 Để có sự hỗ trợ toàn diện và mạnh mẽ cho Laravel, hãy tham khảo [PhpStorm](https://www.jetbrains.com/phpstorm/laravel/?utm_source=laravel.com&utm_medium=link&utm_campaign=laravel-2025&utm_content=partner&ref=laravel-2025), một IDE từ JetBrains. Hỗ trợ framework Laravel mặc định của PhpStorm có chứa Blade template, tự động hoàn thành thông minh cho các Eloquent model, route, view, translation và component, cùng với khả năng tạo code mạnh mẽ và điều hướng linh hoạt trong các dự án Laravel.
 

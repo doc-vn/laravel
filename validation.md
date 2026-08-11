@@ -1121,6 +1121,7 @@ Dưới đây là danh sách tất cả các quy tắc validation có sẵn và 
 <div class="collection-method-list" markdown="1">
 
 [Array](#rule-array)
+[Array Keys](#rule-array-keys)
 [Between](#rule-between)
 [Contains](#rule-contains)
 [Doesnt Contain](#rule-doesnt-contain)
@@ -1234,6 +1235,14 @@ Field được validation phải là `"yes"`, `"on"`, `1`, `"1"`, `true`, hoặc
 #### active_url
 
 Field được validation phải có bản ghi A hoặc AAAA hợp lệ theo hàm PHP `dns_get_record`. Hostname của URL đã cung cấp sẽ được lấy bằng cách sử dụng hàm PHP `parse_url` trước khi được truyền đến `dns_get_record`.
+
+Khi kiểm thử các rule validation thực hiện tra cứu DNS, chẳng hạn như `active_url` và `email:dns`, bạn có thể sử dụng phương thức `Validator::fakeDnsLookups`. Phương thức này sẽ fake việc tra cứu DNS trong khi vẫn giữ nguyên các hành vi validation khác của các rule đó:
+
+```php
+use Illuminate\Support\Facades\Validator;
+
+Validator::fakeDnsLookups();
+```
 
 <a name="rule-after"></a>
 #### after:_date_
@@ -1360,6 +1369,21 @@ Validator::make($input, [
 ```
 
 Nói chung, bạn phải luôn chỉ định các khóa trong mảng được phép có mặt trong mảng của bạn.
+
+<a name="rule-array-keys"></a>
+#### array_keys:_foo_,_bar_,...
+
+Field được validation phải là một `array` PHP và có tất cả các khóa đều nằm trong danh sách đã cho. Ít nhất mảng phải một khóa:
+
+```php
+'user' => ['array_keys:name,username'],
+```
+
+Để thuận tiện, bạn có thể sử dụng phương thức `Rule::arrayKeys`:
+
+```php
+'user' => [Rule::arrayKeys('name', 'username')],
+```
 
 <a name="rule-ascii"></a>
 #### ascii

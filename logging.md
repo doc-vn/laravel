@@ -45,6 +45,7 @@ Mỗi log channel được cung cấp bởi một "driver". Driver sẽ xác đ�
 | ------------ | ------------------------------------------------------------------------------------ |
 | `custom`     | Một driver gọi một factory cụ thể để tạo ra một channel.                             |
 | `daily`      | Một driver Monolog dựa trên `RotatingFileHandler` xoay vòng theo ngày.               |
+| `monthly`    | Một driver Monolog dựa trên `RotatingFileHandler` xoay vòng theo tháng.            |
 | `errorlog`   | Một driver Monolog dựa trên `ErrorLogHandler`.                                       |
 | `monolog`    | Một driver Monolog factory có thể sử dụng bất kỳ Monolog handler nào được hỗ trợ.    |
 | `papertrail` | Một driver Monolog dựa trên `SyslogUdpHandler`.                                      |
@@ -74,10 +75,10 @@ Mặc định, Monolog được khởi tạo bởi "tên channel" phù hợp v�
 <a name="channel-prerequisites"></a>
 ### Channel Prerequisites
 
-<a name="configuring-the-single-and-daily-channels"></a>
-#### Configuring The Single and Daily Channels
+<a name="configuring-the-single-daily-and-monthly-channels"></a>
+#### Configuring the Single, Daily, and Monthly Channels
 
-Các channel `single` và `daily` có thêm ba tùy chọn cấu hình khác: `bubble`, `permission`, và `locking`.
+Các channel `single`, `daily`, và `monthly` có thêm ba tùy chọn cấu hình khác: `bubble`, `permission`, và `locking`.
 
 <div class="overflow-auto">
 
@@ -89,15 +90,7 @@ Các channel `single` và `daily` có thêm ba tùy chọn cấu hình khác: `b
 
 </div>
 
-Ngoài ra, thời hạn lưu giữ file log cho channel `daily` có thể được cấu hình thông qua biến môi trường `LOG_DAILY_DAYS` hoặc thông qua cách set tùy chọn cấu hình `days`.
-
-<div class="overflow-auto">
-
-| Name   | Description                                                 | Default |
-| ------ | ----------------------------------------------------------- | ------- |
-| `days` | Số ngày mà các file daily log phải được lưu giữ.            | `7`     |
-
-</div>
+Ngoài ra, thời hạn lưu giữ file log cho channel `daily` và channel `monthly` có thể được cấu hình thông qua tùy chọn cấu hình `max_files`. Biến môi trường `LOG_DAILY_DAYS` cũng có thể được sử dụng để cấu hình thời hạn lưu giữ cho channel `daily`.
 
 <a name="configuring-the-papertrail-channel"></a>
 #### Configuring The Papertrail Channel
@@ -521,7 +514,7 @@ class CreateCustomLogger
 
 Thông thường, bạn có thể cần theo dõi log ứng dụng của bạn theo thời gian thực. Ví dụ, khi gỡ lỗi một sự cố hoặc khi theo dõi log ứng dụng của bạn để tìm một loại lỗi cụ thể nào đó.
 
-Laravel Pail là một package cho phép bạn dễ dàng truy cập vào các file log của ứng dụng Laravel trực tiếp từ command line. Không giống như lệnh `tail` thuần tuý, Pail được thiết kế để hoạt động với bất kỳ driver log nào, bao gồm cà Sentry hoặc Flare. Ngoài ra, Pail cung cấp một bộ lọc hữu ích để giúp bạn nhanh chóng tìm thấy những gì bạn đang tìm kiếm.
+Laravel Pail là một package cho phép bạn dễ dàng truy cập vào các file log của ứng dụng Laravel trực tiếp từ command line. Không giống như lệnh `tail` thuần tuý, Pail được thiết kế để hoạt động với bất kỳ driver log nào, bao gồm cả [Laravel Nightwatch](https://nightwatch.laravel.com), Sentry, hoặc Flare. Ngoài ra, Pail cung cấp một bộ lọc hữu ích để giúp bạn nhanh chóng tìm thấy những gì bạn đang tìm kiếm.
 
 <img src="https://laravel.com/img/docs/pail-example.png">
 

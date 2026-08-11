@@ -252,7 +252,6 @@ Laravel đã định nghĩa trước các group middleware `web` và `api`, ch�
 | `Illuminate\Session\Middleware\StartSession`              |
 | `Illuminate\View\Middleware\ShareErrorsFromSession`       |
 | `Illuminate\Foundation\Http\Middleware\PreventRequestForgery` |
-| `Illuminate\Foundation\Http\Middleware\ValidateCsrfToken` |
 | `Illuminate\Routing\Middleware\SubstituteBindings`        |
 
 </div>
@@ -312,9 +311,8 @@ Nếu bạn muốn tự quản lý tất cả các middleware có trong các gro
         \Illuminate\Cookie\Middleware\EncryptCookies::class,
         \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
         \Illuminate\Session\Middleware\StartSession::class,
-        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         \Illuminate\Routing\Middleware\SubstituteBindings::class,
         // \Illuminate\Session\Middleware\AuthenticateSession::class,
     ]);
@@ -385,10 +383,9 @@ Hiếm khi, bạn cần middleware của bạn thực thi theo một thứ tự 
         \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
         \Illuminate\Cookie\Middleware\EncryptCookies::class,
         \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
-        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         \Illuminate\Session\Middleware\StartSession::class,
         \Illuminate\View\Middleware\ShareErrorsFromSession::class,
-        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
         \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         \Illuminate\Routing\Middleware\ThrottleRequests::class,
         \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
@@ -398,6 +395,24 @@ Hiếm khi, bạn cần middleware của bạn thực thi theo một thứ tự 
     ]);
 })
 ```
+
+Nếu bạn muốn thêm middleware vào danh sách ưu tiên hiện có mà không thay thế nó, bạn có thể sử dụng phương thức `prependToPriorityList` hoặc `appendToPriorityList`. Phương thức `prependToPriorityList` chèn middleware đã cho vào trước một middleware khác, trong khi phương thức `appendToPriorityList` chèn nó vào sau một middleware khác:
+
+```php
+->withMiddleware(function (Middleware $middleware): void {
+    $middleware->prependToPriorityList(
+        before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        prepend: \App\Http\Middleware\EnsureTokenIsValid::class,
+    );
+
+    $middleware->appendToPriorityList(
+        after: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        append: \App\Http\Middleware\EnsureUserIsSubscribed::class,
+    );
+})
+```
+
+Các tham số `before` và `after` cũng có thể là một mảng các class middleware.
 
 <a name="middleware-parameters"></a>
 ## Middleware Parameters

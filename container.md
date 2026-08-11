@@ -281,9 +281,9 @@ public function __construct(
 <a name="bind-attribute"></a>
 #### Bind Attribute
 
-Laravel cũng cung cấp một attribute `Bind` để tăng thêm sự tiện lợi. Bạn có thể áp dụng attribute này cho bất kỳ interface nào mà bạn muốn để cho Laravel biết implementation nào sẽ được tự động inject khi interface đó được gọi ra. Khi sử dụng attribute `Bind`, bạn không cần phải thực hiện đăng ký thêm service bất kỳ nào trong các service provider của ứng dụng.
+Laravel cũng cung cấp một thuộc tính `Bind` để tăng thêm sự tiện lợi. Bạn có thể áp dụng thuộc tính này cho bất kỳ interface nào mà bạn muốn để cho Laravel biết implementation nào sẽ được tự động inject khi interface đó được gọi ra. Khi sử dụng thuộc tính `Bind`, bạn không cần phải thực hiện đăng ký thêm service bất kỳ nào trong các service provider của ứng dụng.
 
-Ngoài ra, bạn có thể set nhiều attribute `Bind` trên một interface để cấu hình các implementation khác nhau sẽ được inject cho các môi trường cụ thể:
+Ngoài ra, bạn có thể set nhiều thuộc tính `Bind` trên một interface để cấu hình các implementation khác nhau sẽ được inject cho các môi trường cụ thể:
 
 ```php
 <?php
@@ -302,7 +302,7 @@ interface EventPusher
 }
 ```
 
-Ngoài ra, các attribute [Singleton](#singleton-attribute) và [Scoped](#scoped-attribute) cũng có thể được áp dụng để chỉ cho các container binding nên được resolve ra một lần duy nhất hay một lần cho mỗi request hoặc mỗi lần job được chạy:
+Ngoài ra, các thuộc tính [Singleton](#singleton-attribute) và [Scoped](#scoped-attribute) cũng có thể được áp dụng để chỉ cho các container binding nên được resolve ra một lần duy nhất hay một lần cho mỗi request hoặc mỗi lần job được chạy:
 
 ```php
 use App\Services\RedisEventPusher;
@@ -316,6 +316,23 @@ interface EventPusher
     // ...
 }
 ```
+
+Đối với các liên kết phụ thuộc vào một điều kiện tùy ý, bạn có thể sử dụng thuộc tính `BindWhen`. Closure có thể nhận vào container và sẽ trả về `true` khi liên kết cần được áp dụng. Các thuộc tính `Bind` và `BindWhen` sẽ được chạy theo thứ tự mà chúng đã được khai báo:
+
+```php
+use App\Services\BetaEventPusher;
+use Illuminate\Container\Attributes\BindWhen;
+use Laravel\Pennant\Feature;
+
+#[BindWhen(BetaEventPusher::class, static fn () => Feature::active('beta-events'))]
+interface EventPusher
+{
+    // ...
+}
+```
+
+> [!NOTE]
+> Thuộc tính `BindWhen` sẽ yêu cầu PHP 8.5 trở lên.
 
 <a name="contextual-binding"></a>
 ### Liên kết theo ngữ cảnh
@@ -367,7 +384,7 @@ class PhotoController extends Controller
 }
 ```
 
-Ngoài thuộc tính `Storage`, Laravel còn cung cấp các thuộc tính `Auth`, `Cache`, `Config`, `Context`, `DB`, `Give`, `Log`, `RouteParameter` và [Tag](#tagging):
+Ngoài thuộc tính `Storage`, Laravel còn cung cấp các thuộc tính `Auth`, `Cache`, `Config`, `Context`, `DB`, `Give`, `Log`, `RequestAttribute`, `RouteParameter` và [Tag](#tagging):
 
 ```php
 <?php
@@ -375,6 +392,7 @@ Ngoài thuộc tính `Storage`, Laravel còn cung cấp các thuộc tính `Auth
 namespace App\Http\Controllers;
 
 use App\Contracts\UserRepository;
+use App\Models\Organization;
 use App\Models\Photo;
 use App\Repositories\DatabaseRepository;
 use Illuminate\Container\Attributes\Auth;
@@ -384,6 +402,7 @@ use Illuminate\Container\Attributes\Context;
 use Illuminate\Container\Attributes\DB;
 use Illuminate\Container\Attributes\Give;
 use Illuminate\Container\Attributes\Log;
+use Illuminate\Container\Attributes\RequestAttribute;
 use Illuminate\Container\Attributes\RouteParameter;
 use Illuminate\Container\Attributes\Tag;
 use Illuminate\Contracts\Auth\Guard;
@@ -402,6 +421,7 @@ class PhotoController extends Controller
         #[DB('mysql')] protected Connection $connection,
         #[Give(DatabaseRepository::class)] protected UserRepository $users,
         #[Log('daily')] protected LoggerInterface $log,
+        #[RequestAttribute('organization')] protected Organization $organization,
         #[RouteParameter] protected Photo $photo,
         #[Tag('reports')] protected iterable $reports,
     ) {
@@ -411,6 +431,8 @@ class PhotoController extends Controller
 ```
 
 Thuộc tính `RouteParameter` sẽ resolve tham số của route mà giống với tên biến. Nếu cần, bạn có thể chỉ định luôn tên tham số route: `#[RouteParameter('photo')]`.
+
+Thuộc tính `RequestAttribute` sẽ resolve ra giá trị được lưu cho key đã cho trong [attribute bag](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) của request hiện tại: `#[RequestAttribute('organization')]`.
 
 Ngoài ra, Laravel cũng cung cấp thuộc tính `CurrentUser` để inject người dùng hiện tại vào một route hoặc một class nhất định:
 

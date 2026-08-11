@@ -23,10 +23,14 @@
     - [Anonymous Agents](#anonymous-agents)
     - [Cấu hình Agent](#agent-configuration)
     - [Provider Options](#provider-options)
+- [Human Tool Approval](#human-tool-approval)
+    - [Complete Approval Flow](#complete-approval-flow)
 - [Images](#images)
 - [Audio (TTS)](#audio)
 - [Transcription (STT)](#transcription)
+- [Text Summarization](#text-summarization)
 - [Embeddings](#embeddings)
+    - [Multimodal Embeddings](#multimodal-embeddings)
     - [Querying Embeddings](#querying-embeddings)
     - [Caching Embeddings](#caching-embeddings)
 - [Reranking](#reranking)
@@ -160,7 +164,39 @@ Bạn cũng có thể cấu hình một model text mặc định cho provider đ
 ],
 ```
 
-Các provider tương thích với OpenAI sẽ hỗ trợ tạo văn bản, streaming, các tool, structured output và đính kèm hình ảnh. Nếu endpoint của bạn yêu cầu thêm các trường trong body của request, hãy cung cấp chúng bằng cách sử dụng [tùy chọn provider](#provider-options).
+Bạn có thể thêm các tuỳ biến HTTP header cho mỗi request được gửi đến provider bằng cách định nghĩa thêm một mảng `headers` trong cấu hình của nó. Điều này sẽ hữu ích khi một endpoint yêu cầu thêm header định danh hoặc xác thực ngoài bearer token:
+
+```php
+'local' => [
+    'driver' => 'openai-compatible',
+    'url' => env('LOCAL_AI_URL'),
+    'key' => env('LOCAL_AI_API_KEY'),
+    'headers' => [
+        'X-Tenant-Id' => env('LOCAL_AI_TENANT_ID'),
+    ],
+],
+```
+
+Các provider tương thích với OpenAI sẽ hỗ trợ tạo văn bản, streaming, các tool, structured output, đính kèm hình ảnh và embedding. Nếu endpoint của bạn yêu cầu thêm các trường trong body của request, hãy cung cấp chúng bằng cách sử dụng [tùy chọn provider](#provider-options).
+
+<a name="openai-compatible-embeddings"></a>
+#### OpenAI-Compatible Embeddings
+
+Vì các endpoint không biết model nào sẽ được sử dụng, bạn phải cấu hình model embedding mặc định để sử dụng `embeddings()` với một provider tương thích với OpenAI. Bạn cũng có thể cấu hình giá trị dimensions; nếu bỏ qua, request sẽ được gửi mà không có tham số `dimensions` và số dimensions mặc định của model sẽ được sử dụng.
+
+```php
+'local' => [
+    'driver' => 'openai-compatible',
+    'url' => env('LOCAL_AI_URL'),
+    'key' => env('LOCAL_AI_API_KEY'),
+    'models' => [
+        'embeddings' => [
+            'default' => 'text-embedding-qwen3-embedding-0.6b',
+            'dimensions' => 1024, // optional
+        ],
+    ],
+],
+```
 
 <a name="provider-support"></a>
 ### Provider Support
@@ -175,7 +211,7 @@ AI SDK hỗ trợ nhiều provider khác nhau cho các tính năng của nó. B�
 | Images | OpenAI, Gemini, xAI, Azure, Bedrock, OpenRouter |
 | TTS | OpenAI, ElevenLabs, Gemini |
 | STT | OpenAI, ElevenLabs, Mistral, Gemini |
-| Embeddings | OpenAI, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter |
+| Embeddings | OpenAI, OpenAI-Compatible, Gemini, Azure, Bedrock, Cohere, Mistral, Jina, VoyageAI, Ollama, OpenRouter |
 | Reranking | Cohere, Jina, VoyageAI |
 | Files | OpenAI, Anthropic, Gemini, Azure |
 
@@ -303,10 +339,34 @@ Bằng cách truyền thêm tham số vào phương thức `prompt`, bạn có t
 $response = (new SalesCoach)->prompt(
     'Analyze this sales transcript...',
     provider: Lab::Anthropic,
-    model: 'claude-haiku-4-5-20251001',
+    model: 'claude-sonnet-5',
     timeout: 120,
 );
 ```
+
+<a name="raw-http-responses"></a>
+#### Raw HTTP Responses
+
+Mỗi response được trả về từ một agent text-generating đều cung cấp một response HTTP raw từ lệnh gọi API provider tương ứng thông qua thuộc tính `raw`. Điều này sẽ giúp bạn lấy ra các thông tin khác của provider không có trong response chung của AI SDK - như rate-limit header, request ID, hoặc các field payload khác:
+
+```php
+$response = (new SalesCoach)->prompt('Analyze this sales transcript...');
+
+$response->raw; // Illuminate\Http\Client\Response|null
+
+$response->raw->header('X-RateLimit-Remaining-Requests');
+$response->raw->json('id');
+```
+
+Trong một vòng lặp gọi tool, mỗi bước lặp thì response raw của request đều được giữ lại:
+
+```php
+foreach ($response->steps as $step) {
+    $step->raw?->header('X-RateLimit-Remaining-Requests');
+}
+```
+
+> **Note:** Khi sử dụng provider Bedrock, thuộc tính `raw` sẽ là `null` (vì nó thực hiện các lệnh gọi API thông qua AWS SDK thay vì HTTP client), và trên các response fake trừ khi bạn định nghĩa một cách rõ ràng thông qua `withRawResponse`.
 
 <a name="conversation-context"></a>
 ### Context hội thoại
@@ -336,7 +396,7 @@ public function messages(): iterable
 <a name="remembering-conversations"></a>
 #### Remembering Conversations
 
-> **Note:** Trước khi sử dụng trait `RemembersConversations`, bạn cần export và chạy các migration của AI SDK bằng lệnh Artisan `vendor:publish`. Các migration này sẽ tạo ra các bảng cơ sở dữ liệu cần thiết để lưu trữ lịch sử hội thoại.
+> **Warning:** Trước khi sử dụng trait `RemembersConversations`, bạn cần export và chạy các migration của AI SDK bằng lệnh Artisan `vendor:publish`. Các migration này sẽ tạo ra các bảng cơ sở dữ liệu cần thiết để lưu trữ lịch sử hội thoại.
 
 Nếu bạn muốn Laravel tự động lưu và lấy ra lịch sử hội thoại cho các agent của bạn, bạn có thể sử dụng trait `RemembersConversations`. Trait này cung cấp một cách đơn giản để lưu các tin nhắn hội thoại vào cơ sở dữ liệu mà không cần bạn phải tự tay implement interface `Conversational`:
 
@@ -407,6 +467,48 @@ $response = (new SalesCoach)
 ```
 
 Khi sử dụng trait `RemembersConversations`, các tin nhắn trước đó sẽ được tự động load lại và tự động đưa vào context hội thoại khi gửi prompt. Các tin nhắn mới (của cả người dùng lẫn assistant) sẽ được tự động lưu lại sau mỗi tương tác.
+
+<a name="conversation-participants"></a>
+#### Conversation Participants
+
+Mặc dù model user là model tạo các hội thoại nhiều nhất, nhưng các cuộc hội thoại khác có thể được tạo với bất kỳ model Eloquent nào. Sử dụng phương thức `forParticipant` để bắt đầu cuộc hội thoại cho một model khác:
+
+```php
+$response = (new SalesCoach)
+    ->forParticipant($team)
+    ->prompt('Review our latest sales results.');
+```
+
+Morph class và khóa chính của participant sẽ được lưu cùng với cuộc hội thoại. Do đó, các model khác loại dù có cùng khóa chính, chẳng hạn như `User` có ID `1` và `Team` có ID `1`, sẽ có lịch sử các cuộc hội thoại riêng biệt. Phương thức `forUser` là một alias của `forParticipant`.
+
+Bạn có thể tiếp tục cuộc hội thoại gần nhất của participant bằng phương thức `continueLastConversation`:
+
+```php
+$response = (new SalesCoach)
+    ->continueLastConversation($team)
+    ->prompt('Tell me more about that.');
+```
+
+Khi tiếp tục một cuộc hội thoại nào đó, hãy truyền participant vào phương thức `continue`:
+
+```php
+$response = (new SalesCoach)
+    ->continue($conversationId, as: $team)
+    ->prompt('Tell me more about that.');
+```
+
+Trait `HasConversations` có thể được thêm vào bất kỳ model Eloquent nào mà có thể tạo ra các cuộc hội thoại. Quan hệ `conversations` được lấy ra là một quan hệ đa hình, được lấy ra dựa vào loại model và khóa chính của model đó. Bạn cũng có thể truy cập vào participant mà sở hữu cuộc hội thoại thông qua quan hệ ngược lại:
+
+```php
+$conversations = $team->conversations;
+
+$participant = $conversation->participant;
+```
+
+Nếu ứng dụng của bạn sử dụng nhiều loại model participant, bạn nên cân nhắc định nghĩa một [Eloquent morph map](/docs/{{version}}/eloquent-relationships#custom-polymorphic-types) để các loại participant được lưu không bị gắn chặt với tên class model của bạn.
+
+> [!WARNING]
+> Phương thức `continue` sẽ không kiểm tra participant được truyền vào có sở hữu cuộc hội thoại đó hay không. Ứng dụng của bạn nên phân quyền truy cập vào cuộc hội thoại trước khi tiếp tục cuộc hội thoại.
 
 <a name="structured-output"></a>
 ### Cấu trúc Output
@@ -539,8 +641,8 @@ use Laravel\Ai\Files;
 $response = (new SalesCoach)->prompt(
     'Analyze the attached sales transcript...',
     attachments: [
-        Files\Document::fromStorage('transcript.pdf') // Attach a document from a filesystem disk...
-        Files\Document::fromPath('/home/laravel/transcript.md') // Attach a document from a local path...
+        Files\Document::fromStorage('transcript.pdf'), // Attach a document from a filesystem disk...
+        Files\Document::fromPath('/home/laravel/transcript.md'), // Attach a document from a local path...
         $request->file('transcript'), // Attach an uploaded file...
     ]
 );
@@ -555,8 +657,8 @@ use Laravel\Ai\Files;
 $response = (new ImageAnalyzer)->prompt(
     'What is in this image?',
     attachments: [
-        Files\Image::fromStorage('photo.jpg') // Attach an image from a filesystem disk...
-        Files\Image::fromPath('/home/laravel/photo.jpg') // Attach an image from a local path...
+        Files\Image::fromStorage('photo.jpg'), // Attach an image from a filesystem disk...
+        Files\Image::fromPath('/home/laravel/photo.jpg'), // Attach an image from a local path...
         $request->file('photo'), // Attach an uploaded file...
     ]
 );
@@ -922,7 +1024,7 @@ Provider tools có thể được trả về từ phương thức `tools` của 
 
 Provider tool `WebSearch` cho phép các agent tìm kiếm web để lấy thông tin thời gian thực. Điều này hữu ích khi trả lời các câu hỏi về các sự kiện hiện tại, dữ liệu mới, hoặc các chủ đề có thể đã bị thay đổi từ thời điểm mô hình được traning dữ liệu.
 
-**Supported providers:** Anthropic, OpenAI, Gemini, OpenRouter
+**Supported providers:** Anthropic, OpenAI, Azure, Gemini, OpenRouter
 
 ```php
 use Laravel\Ai\Providers\Tools\WebSearch;
@@ -1257,7 +1359,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 
 #[Provider(Lab::Anthropic)]
-#[Model('claude-haiku-4-5-20251001')]
+#[Model('claude-sonnet-5')]
 #[MaxSteps(10)]
 #[MaxTokens(4096)]
 #[Temperature(0.7)]
@@ -1344,6 +1446,221 @@ class SalesCoach implements Agent, HasProviderOptions
 Phương thức `providerOptions` nhận vào provider đang được sử dụng (enum `Lab` hoặc string), cho phép bạn trả về các tùy chọn khác nhau cho mỗi provider. Điều này đặc biệt hữu ích khi sử dụng [failover](#failover), vì mỗi provider dự phòng có thể nhận cấu hình riêng của chúng.
 
 Ví dụ Anthropic ở trên cũng kích hoạt [lưu bộ nhớ cache prompt](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching) thông qua `cache_control`.
+
+<a name="human-tool-approval"></a>
+## Human Tool Approval
+
+> [!WARNING]
+> Tool approval sẽ yêu cầu một agent dạng `Conversational` có lịch sử hội thoại được lưu lại để có thể tiếp tục được sau khi đã tạm dừng. Trait `RemembersConversations` sẽ cung cấp khả năng lưu trữ cần thiết này.
+
+Các tool thực hiện các hành động nhạy cảm hoặc không thể quay lại có thể cần con người phê duyệt trước khi thực sự chạy chúng. Để làm cho một tool có thể phê duyệt được, hãy implement contract `Approvable` và sử dụng trait `InteractsWithApprovals`. Mặc định, các tool cần phê duyệt sẽ yêu cầu phê duyệt:
+
+```php
+<?php
+
+namespace App\Ai\Tools;
+
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Ai\Concerns\InteractsWithApprovals;
+use Laravel\Ai\Contracts\Approvable;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+use Stringable;
+
+class DeleteFile implements Approvable, Tool
+{
+    use InteractsWithApprovals;
+
+    /**
+     * Get the description of the tool's purpose.
+     */
+    public function description(): Stringable|string
+    {
+        return 'Delete a file from storage.';
+    }
+
+    /**
+     * Execute the tool.
+     */
+    public function handle(Request $request): Stringable|string
+    {
+        Storage::delete($request['path']);
+
+        return "Deleted [{$request['path']}].";
+    }
+
+    /**
+     * Get the tool's schema definition.
+     */
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'path' => $schema->string()->required(),
+        ];
+    }
+}
+```
+
+Để xác định xem có cần phê duyệt hay không, bạn hãy dựa trên tham số của lệnh gọi tool, hãy định nghĩa một phương thức `needsApproval` trong tool. Phương thức này có thể trả về một giá trị boolean hoặc một instance `Approval` có chứa lý do yêu cầu phê duyệt:
+
+```php
+use Laravel\Ai\Approvals\Approval;
+
+/**
+ * Determine whether the tool needs approval for the given request.
+ */
+protected function needsApproval(Request $request): Approval|bool
+{
+    return str_starts_with($request['path'], 'temporary/')
+        ? false
+        : Approval::required('This will permanently delete a file.');
+}
+```
+
+Bạn có thể ghi đè yêu cầu phê duyệt của tool khi trả nó về từ phương thức `tools` của agent:
+
+```php
+public function tools(): iterable
+{
+    return [
+        (new SendNotification)->withoutApproval(),
+        (new DeleteFile)->requireApproval('Deletion review required.'),
+    ];
+}
+```
+
+Khi một tool cần phê duyệt được gọi, agent sẽ tạm dừng trước khi chạy tool đó. Bạn có thể kiểm tra các phê duyệt đang được chờ xử lý trong response, nó chứa ID của từng lệnh gọi tool, tên tool, các tham số và lý do phê duyệt:
+
+```php
+$response = (new FileAssistant)
+    ->forUser($user)
+    ->prompt('Delete the old invoice.');
+
+if ($response->hasPendingApprovals()) {
+    foreach ($response->pendingApprovals as $approval) {
+        // $approval->id
+        // $approval->tool
+        // $approval->arguments
+        // $approval->reason
+    }
+}
+```
+
+Để tiếp tục agent, hãy tiếp tục cuộc hội thoại và cung cấp một instance `Decisions` chứa quyết định cho từng lệnh gọi tool đang được chờ xử lý. Các quyết định này có thể là lệnh phê duyệt, lệnh từ chối hoặc sửa các tham số của nó trước khi được chạy:
+
+```php
+use Laravel\Ai\Approvals\Decision;
+use Laravel\Ai\Approvals\Decisions;
+
+$response = (new FileAssistant)
+    ->continue($conversationId, as: $user)
+    ->prompt(Decisions::from([
+        'call_abc' => Decision::approve(),
+        'call_ghi' => Decision::reject('The invoice must be retained.'),
+    ]));
+```
+
+Các giá trị boolean `true` và `false` cũng có thể được sử dụng làm cách viết tắt cho lệnh phê duyệt và lệnh từ chối. Mỗi lệnh gọi tool đang chờ xử lý phải nhận một quyết định. Các ID lệnh gọi tool mà không xác định, bị thiếu hoặc đã được quyết định trước đó sẽ khiến exception `ApprovalMismatchException` sẽ được đưa ra. Bạn có thể cung cấp một quyết định mặc định cho tất cả các lệnh gọi nếu không có một quyết định rõ ràng nào được đưa ra bằng phương thức `approveRemaining` hoặc `rejectRemaining`:
+
+```php
+$decisions = Decisions::from([
+    'call_abc' => true,
+])->rejectRemaining('Not approved.');
+
+$response = (new FileAssistant)
+    ->continue($conversationId, as: $user)
+    ->prompt($decisions);
+```
+
+Một lệnh từ chối đi kèm với kết quả, chẳng hạn như `Decision::reject('Not approved.')`, sẽ được trả về cho model để nó có thể tiếp tục phản hồi. Một lệnh từ chối không có kết quả sẽ dừng vòng lặp generation sau khi ghi lại sự từ chối.
+
+Tool approval được hỗ trợ bởi các phương thức `prompt`, `stream`, `queue`, `broadcast`, `broadcastNow`, và `broadcastOnQueue`.
+
+Trong quá trình streaming và broadcasting, việc tạm dừng được biểu diễn bằng một event `tool_approval_request`. Khi sử dụng [giao thức stream của Vercel AI SDK](#streaming-using-the-vercel-ai-sdk-protocol), các yêu cầu và kết quả của phê duyệt sẽ được tạo ra bằng các phần tool approval native của giao thức.
+
+Đối với các agent trong queue, response kết quả sẽ được truyền vào callback `then`, và Laravel cũng sẽ gửi một event `ToolApprovalRequested`.
+
+Laravel sẽ lưu kết quả của tool đã được phê duyệt trước khi yêu cầu model tiếp tục. Nếu việc generation sau đó thất bại, phê duyệt đó đã được quyết định. Hãy tiếp tục cuộc hội thoại bằng một text prompt thông thường thay vì gửi lại cùng một quyết định phê duyệt một lần nữa.
+
+<a name="complete-approval-flow"></a>
+### Complete Approval Flow
+
+Các route sau đây sẽ minh họa cho một luồng phê duyệt hoàn chỉnh. Route `GET` sẽ trả về màn hình chat, trong khi route `POST` sẽ chấp nhận một text prompt mới hoặc các quyết định phê duyệt từ màn hình chat. Ví dụ này sẽ giả định model `User` của ứng dụng có sử dụng trait `HasConversations`:
+
+```php
+use App\Ai\Agents\FileAssistant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use Laravel\Ai\Approvals\Decision;
+use Laravel\Ai\Approvals\Decisions;
+use Laravel\Ai\Models\Conversation;
+
+Route::get('/chat/{conversation}', function (Request $request, Conversation $conversation) {
+    Gate::authorize('view', $conversation);
+
+    return view('chat', [
+        'conversation' => $conversation,
+    ]);
+})->middleware('auth');
+
+Route::post('/chat/{conversation}', function (Request $request, Conversation $conversation) {
+    Gate::authorize('view', $conversation);
+
+    $validated = $request->validate([
+        'message' => ['nullable', 'string', 'required_without:decisions', 'prohibited_with:decisions'],
+        'decisions' => ['nullable', 'array', 'required_without:message', 'prohibited_with:message'],
+        'decisions.*.action' => ['required_with:decisions', Rule::in(['approve', 'reject'])],
+        'decisions.*.result' => ['nullable', 'string'],
+    ]);
+
+    $prompt = isset($validated['decisions'])
+        ? Decisions::from($validated->collect('decisions')->map(
+            fn (array $decision) => match ($decision['action']) {
+                'approve' => Decision::approve(),
+                'reject' => Decision::reject($decision['result'] ?? null),
+            }
+        )->all())
+        : $validated['message'];
+
+    $response = (new FileAssistant)
+        ->continue($conversation->id, as: $request->user())
+        ->prompt($prompt);
+
+    return [
+        'conversation_id' => $response->conversationId,
+        'status' => $response->hasPendingApprovals() ? 'awaiting_approval' : 'complete',
+        'message' => $response->text,
+        'approvals' => $response->pendingApprovals,
+    ];
+})->middleware('auth');
+```
+
+Khi trạng thái response là `awaiting_approval`, màn hình chat sẽ hiển thị các phê duyệt đang chờ xử lý và gửi các lựa chọn của người dùng đến cùng endpoint bằng cách sử dụng ID lệnh gọi tool làm key cho mỗi quyết định:
+
+```json
+{
+    "decisions": {
+        "call_abc": {
+            "action": "approve"
+        },
+        "call_def": {
+            "action": "reject",
+            "result": "The invoice must be retained."
+        }
+    }
+}
+```
+
+Đối với một tin nhắn chat thông thường, màn hình có thể gửi một giá trị `message` thay thế:
+
+```json
+{
+    "message": "Delete the old invoice."
+}
+```
 
 <a name="images"></a>
 ## Images
@@ -1518,6 +1835,32 @@ Transcription::fromStorage('audio.mp3')
     });
 ```
 
+<a name="text-summarization"></a>
+## Text Summarization
+
+Bạn có thể tóm tắt văn bản bằng phương thức `summarize` có sẵn thông qua class `Stringable` của Laravel. Mặc định, bản tóm tắt sẽ chứa quá ba câu và sẽ được tạo ra bằng cách sử dụng model rẻ nhất của provider đã được cấu hình:
+
+```php
+use Illuminate\Support\Str;
+
+$summary = Str::of($article)->summarize();
+```
+
+Bạn có thể chỉ định số câu tối đa, provider, model, và thời gian timeout được sử dụng để tạo bản tóm tắt. Class `Str` cũng cung cấp một phiên bản static cho phương thức này:
+
+```php
+use Laravel\Ai\Enums\Lab;
+
+$summary = Str::of($article)->summarize(
+    sentences: 4,
+    provider: Lab::Anthropic,
+    model: 'claude-sonnet-5',
+    timeout: 30,
+);
+
+$summary = Str::summarize($article, sentences: 4);
+```
+
 <a name="embeddings"></a>
 ## Embeddings
 
@@ -1549,6 +1892,52 @@ $response = Embeddings::for(['Napa Valley has great wine.'])
     ->dimensions(1536)
     ->generate(Lab::OpenAI, 'text-embedding-3-small');
 ```
+
+<a name="multimodal-embeddings"></a>
+### Multimodal Embeddings
+
+Ngoài các chuỗi, phương thức `Embeddings::for` còn chấp nhận các input là hình ảnh, âm thanh, tài liệu và video, cho phép bạn tạo embedding cho các nội dung không phải văn bản. Gemini hỗ trợ embeddings cho hình ảnh, âm thanh, tài liệu và video, trong khi VoyageAI hỗ trợ embeddings cho hình ảnh và video:
+
+```php
+use Laravel\Ai\Embeddings;
+use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Files\Image;
+use Laravel\Ai\Files\Video;
+
+$response = Embeddings::for([
+    'A vineyard at sunset.',
+    Image::fromStorage('vineyard.jpg'),
+    Video::fromPath('/home/laravel/tour.mp4'),
+])->generate(Lab::Gemini);
+```
+
+Các input có thể sử dụng cùng với [các class file được dùng cho đính kèm](#attachments). Các file này có thể được tạo từ đường dẫn local, một filesystem disk, một URL, hoặc một nội dung mã hóa Base64. Hình ảnh, tài liệu và video cũng có thể được tạo từ các file được tải lên, trong khi tài liệu có thể được tạo từ nội dung chuỗi raw:
+
+```php
+use Laravel\Ai\Files\Audio;
+use Laravel\Ai\Files\Document;
+use Laravel\Ai\Files\Image;
+use Laravel\Ai\Files\Video;
+
+Image::fromPath('/home/laravel/photo.jpg');
+Image::fromStorage('photo.jpg');
+Image::fromUpload($request->file('photo'));
+
+Audio::fromPath('/home/laravel/clip.mp3');
+Audio::fromStorage('clip.mp3');
+Audio::fromUpload($request->file('clip.mp3'));
+
+Video::fromPath('/home/laravel/video.mp4');
+Video::fromStorage('video.mp4');
+Video::fromUpload($request->file('video'));
+
+Document::fromUrl('https://example.com/report.pdf');
+Document::fromString('Laravel is a PHP framework.', 'text/plain');
+Document::fromUpload($request->file('report'));
+```
+
+> [!NOTE]
+> VoyageAI không cho phép trộn lẫn media từ một URL và một media mã hóa Base64 trong cùng một request. Các file local, lưu trữ và được tải lên sẽ được gửi đi dưới dạng nội dung mã hóa Base64, và input text có thể được kết hợp với bất kỳ nguồn media nào. Hãy tham khảo tài liệu của provider của bạn để biết về các multimodal model và input nào có sẵn.
 
 <a name="querying-embeddings"></a>
 ### Querying Embeddings
@@ -2027,6 +2416,28 @@ SalesCoach::fake([
 ]);
 ```
 
+Bạn cũng có thể fake một response đang chờ phê duyệt tool:
+
+```php
+use Laravel\Ai\Approvals\PendingApproval;
+use Laravel\Ai\Responses\AgentResponse;
+
+FileAssistant::fake([
+    AgentResponse::fakeWithPendingApprovals([
+        new PendingApproval(
+            id: 'call_abc',
+            tool: 'DeleteFile',
+            arguments: ['path' => 'invoice.pdf'],
+            reason: 'This will permanently delete a file.',
+        ),
+    ]),
+]);
+
+$response = (new FileAssistant)->prompt('Delete the invoice.');
+
+$response->hasPendingApprovals(); // true
+```
+
 > **Note:** Khi `Agent::fake()` được gọi trên một agent trả về output có cấu trúc và dữ liệu fake không được cung cấp một cách rõ ràng, Laravel sẽ tự động tạo dữ liệu fake giống với schema mà agent đã định nghĩa.
 
 Sau khi gửi prompt, bạn có thể thực hiện các kiểm tra về các prompt đã nhận:
@@ -2043,6 +2454,24 @@ SalesCoach::assertPrompted(function (AgentPrompt $prompt) {
 SalesCoach::assertNotPrompted('Missing prompt');
 
 SalesCoach::assertNeverPrompted();
+```
+
+Khi thực hiện test việc tiếp tục phê duyệt, bạn có thể kiểm tra các quyết định phê duyệt của prompt:
+
+```php
+use Laravel\Ai\Approvals\Decisions;
+use Laravel\Ai\Prompts\AgentPrompt;
+
+FileAssistant::fake();
+
+(new FileAssistant)->prompt(Decisions::from([
+    'call_abc' => true,
+]));
+
+FileAssistant::assertPrompted(function (AgentPrompt $prompt) {
+    return $prompt->hasApprovalDecisions()
+        && $prompt->approvalDecisions->get('call_abc')->isApproved();
+});
 ```
 
 Đối với các lời gọi agent trong queue, hãy sử dụng các phương thức kiểm tra dành cho queue:
@@ -2475,6 +2904,8 @@ Laravel AI SDK sẽ gửi nhiều loại [event](/docs/{{version}}/events), bao 
 - `StoreCreated`
 - `StoringFile`
 - `StreamingAgent`
+- `ToolApprovalRequested`
+- `ToolApprovalResolved`
 - `ToolInvoked`
 - `TranscriptionGenerated`
 
